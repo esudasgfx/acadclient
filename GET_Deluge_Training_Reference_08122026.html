@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GET reference — Deluge, workflow rules, custom functions</title>
+<style>
+  :root {
+    --sage: #6d8b74;
+    --sage-dark: #3e5a44;
+    --sage-deep: #2a3d30;
+    --sage-mid: #8fa98a;
+    --sage-pale: #e6eee4;
+    --sage-wash: #f4f7f2;
+    --paper: #fcfdf9;
+    --ink: #243028;
+    --muted: #5a6b5e;
+    --rule: #c9d6c6;
+    --warn: #8a5a32;
+    --warn-bg: #f7efe6;
+    --ok: #3e5a44;
+    --ok-bg: #e8f0e6;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 500px at 10% -10%, #e8f0e4 0%, transparent 55%),
+      var(--sage-wash);
+    font: 16px/1.55 "Segoe UI", Calibri, system-ui, sans-serif;
+  }
+  .page {
+    max-width: 860px;
+    margin: 32px auto 64px;
+    padding: 0 20px 48px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    box-shadow: 0 12px 40px rgba(42, 61, 48, 0.08);
+  }
+  header.cover {
+    padding: 36px 8px 20px;
+    border-bottom: 3px solid var(--sage);
+  }
+  .kicker {
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-size: 11px;
+    color: var(--sage);
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  h1 {
+    font-family: Palatino, "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+    font-size: 32px;
+    line-height: 1.2;
+    color: var(--sage-deep);
+    font-weight: 600;
+    margin: 0 0 10px;
+  }
+  .lede { color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+  .meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 14px;
+    color: var(--sage-dark);
+  }
+  .meta b { color: var(--sage-deep); font-weight: 600; }
+  nav.toc {
+    margin: 22px 0 8px;
+    padding: 16px 18px;
+    background: var(--sage-pale);
+    border-left: 4px solid var(--sage);
+  }
+  nav.toc p { margin: 0 0 8px; font-weight: 700; color: var(--sage-deep); }
+  nav.toc ol { margin: 0; padding-left: 22px; }
+  nav.toc a { color: var(--sage-dark); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+  h2 {
+    font-family: Palatino, "Palatino Linotype", Georgia, serif;
+    font-size: 22px;
+    color: var(--sage-deep);
+    margin: 36px 0 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+  }
+  h3 {
+    font-size: 16px;
+    color: var(--sage-dark);
+    margin: 22px 0 8px;
+  }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .box {
+    margin: 14px 0;
+    padding: 12px 14px;
+    background: var(--sage-pale);
+    border-left: 4px solid var(--sage);
+  }
+  .box.warn { background: var(--warn-bg); border-left-color: var(--warn); }
+  .box.ok { background: var(--ok-bg); border-left-color: var(--ok); }
+  .box .lbl {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: var(--sage);
+    margin-bottom: 4px;
+  }
+  .box.warn .lbl { color: var(--warn); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 8px 0 16px;
+  }
+  th, td {
+    border: 1px solid var(--rule);
+    padding: 8px 10px;
+    vertical-align: top;
+    text-align: left;
+  }
+  th { background: var(--sage-dark); color: #f7faf5; font-weight: 600; }
+  tr:nth-child(even) td { background: #f6f9f4; }
+  code, pre {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 13px;
+  }
+  code {
+    background: var(--sage-pale);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+  pre {
+    background: #243028;
+    color: #e8f0e4;
+    padding: 14px 16px;
+    overflow-x: auto;
+    line-height: 1.45;
+    margin: 8px 0 16px;
+  }
+  pre .c { color: #a8c4aa; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .steps li {
+    position: relative;
+    padding: 10px 12px 10px 48px;
+    margin-bottom: 8px;
+    background: var(--sage-wash);
+    border: 1px solid var(--rule);
+  }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 12px; top: 10px;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--sage);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 24px;
+    text-align: center;
+  }
+  .check { list-style: none; padding: 0; }
+  .check li {
+    padding: 8px 10px 8px 36px;
+    position: relative;
+    border-bottom: 1px solid var(--rule);
+  }
+  .check li::before {
+    content: "";
+    width: 16px; height: 16px;
+    border: 2px solid var(--sage);
+    position: absolute;
+    left: 8px; top: 11px;
+    border-radius: 3px;
+  }
+  footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  a { color: var(--sage-dark); }
+  @media print {
+    body { background: #fff; }
+    .page { margin: 0; border: 0; box-shadow: none; max-width: none; }
+    nav.toc { break-inside: avoid; }
+    pre { background: #f4f7f2; color: #243028; border: 1px solid #c9d6c6; }
+    a { text-decoration: none; color: inherit; }
+  }
+  @media (max-width: 640px) {
+    .meta { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<article class="page">
+<header class="cover">
+  <p class="kicker">ImageGrafix CUDE · GET training pack</p>
+  <h1>Deluge script — reference for GET</h1>
+  <p class="lede">
+    A light desk guide from the 8 December 2026 training. Use it while you practise
+    on a <strong>personal Zoho trial</strong>. It is not a live ImageGrafix runbook.
+  </p>
+  <div class="meta">
+    <div><b>When</b><br>Tuesday 8 Dec 2026, 17:00–17:30 IST (session ran longer; recording ~45 min)</div>
+    <div><b>Trainer</b><br>Esudas Dhivyanathan</div>
+    <div><b>For</b><br>Rahulraj Ashok Kumar · Unish Benzigar</div>
+    <div><b>Also in the room</b><br>Saravanakumar Kothandapani · Shyju Padmanabhan</div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#why">What this training is</a></li>
+    <li><a href="#trial">Start on a personal trial</a></li>
+    <li><a href="#crm">CRM map: modules, records, IDs, layouts</a></li>
+    <li><a href="#field">Add a custom field</a></li>
+    <li><a href="#wf">Workflow rule: trigger → condition → action</a></li>
+    <li><a href="#actions">Actions you saw</a></li>
+    <li><a href="#fn">Custom function in Deluge</a></li>
+    <li><a href="#crmfn">zoho.crm functions</a></li>
+    <li><a href="#langs">Java and Node.js</a></li>
+    <li><a href="#apps">Same idea on other Zoho apps</a></li>
+    <li><a href="#desk">Real example: Desk ticket → Survey → internal API</a></li>
+    <li><a href="#practise">Practise this week</a></li>
+    <li><a href="#links">Help pages</a></li>
+    <li><a href="#open">Open questions</a></li>
+  </ol>
+</nav>
+
+<div class="box warn">
+  <div class="lbl">Do not do this on the live ImageGrafix org</div>
+  Practise on your own trial. Do not add workflow rules, webhooks, or functions on
+  production CRM, Desk, or People. Do not paste tokens, passwords, or connection
+  strings into Teams, git, or chat.
+</div>
+
+<h2 id="why">1. What this training is</h2>
+<p>
+  Shyju already showed a short Deluge introduction and a few functions.
+  This session was the next step: <strong>how those functions sit inside Zoho CRM</strong> —
+  modules, layouts, workflow rules, webhooks, and a custom function that receives a record ID.
+</p>
+<p>After you work through this paper you should be able to:</p>
+<ul>
+  <li>Point to a record ID in the CRM URL.</li>
+  <li>Add a simple custom field on a layout.</li>
+  <li>Create a workflow on Create / Edit.</li>
+  <li>Attach a Deluge function, pass the Contact ID with <code>#</code>, and fetch the record.</li>
+  <li>Know when to use email, field update, webhook, or a function.</li>
+</ul>
+<p>
+  Recording (not copied into this folder — large file):
+  <code>Downloads\Deluge Script - Training-20261208_113049UTC-Meeting Recording.mp4</code>
+</p>
+
+<h2 id="trial">2. Start on a personal trial</h2>
+<ol class="steps">
+  <li>Open <a href="https://www.zoho.com/crm/" target="_blank" rel="noopener">zoho.com/crm</a> and sign up with your <strong>personal</strong> email. Do not use the ImageGrafix login for practice admin work.</li>
+  <li>You get about <strong>14 days</strong> with admin rights. That is enough to click Setup.</li>
+  <li>Confirm you can open <strong>Setup</strong> (gear). If you cannot, you are not admin.</li>
+  <li>Create two dummy Contacts and one dummy Deal. Use fake names. No real customer data.</li>
+</ol>
+<div class="box">
+  <div class="lbl">Why a trial</div>
+  The ImageGrafix enterprise org may hide some buttons (clone layout did not show in the training).
+  On a trial you see the full admin path. Raise questions to Esudas, not to Zoho support as IG.
+</div>
+
+<h2 id="crm">3. CRM map: modules, records, IDs, layouts</h2>
+<table>
+  <thead>
+    <tr><th>Word</th><th>Plain meaning</th><th>Example</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Module</td>
+      <td>A table of one kind of thing</td>
+      <td>Leads, Contacts, Accounts, Deals</td>
+    </tr>
+    <tr>
+      <td>Record</td>
+      <td>One row in that table</td>
+      <td>One contact named “Test User”</td>
+    </tr>
+    <tr>
+      <td>Mandatory field</td>
+      <td>You cannot save without it</td>
+      <td>Last Name on Contact</td>
+    </tr>
+    <tr>
+      <td>Record ID</td>
+      <td>Zoho’s unique number for that row. Prefer this over email when you call a function.</td>
+      <td>The long number in the browser URL after you open the record</td>
+    </tr>
+    <tr>
+      <td>Page layout</td>
+      <td>Which fields you see when you create or edit. The layout chosen at create time decides the form.</td>
+      <td>Standard layout vs a cloned “GET Practice” layout</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  Path: open any Contact → look at the address bar.
+  The last large number is the record ID. Copy it. You will pass it into Deluge.
+</p>
+<div class="box warn">
+  <div class="lbl">Layout clone in ImageGrafix org</div>
+  In the training, <strong>clone / duplicate layout</strong> did not appear on the enterprise organisation.
+  It did appear on Esudas’s personal trial. Open question: permission, or edition limit.
+  On your trial, try clone. If it is missing, add the custom field on the standard layout instead.
+</div>
+
+<h2 id="field">4. Add a custom field</h2>
+<ol class="steps">
+  <li>Setup → Customization → Modules and Fields → <strong>Contacts</strong>.</li>
+  <li>Open the layout you will use.</li>
+  <li>Drag a <strong>Single Line</strong> field. Name it <code>Remarks</code> (or <code>GET_Remarks</code>).</li>
+  <li>Save the layout.</li>
+  <li>Create a new Contact and check that Remarks is on the form.</li>
+</ol>
+<p>
+  Later you can let a workflow write into this field (a default, a prefix, or a value from a function).
+</p>
+
+<h2 id="wf">5. Workflow rule: trigger → condition → action</h2>
+<p>A workflow is three questions:</p>
+<ol>
+  <li><strong>On which module?</strong> Contacts, Deals, …</li>
+  <li><strong>When?</strong> Record action (create, edit, field update) or a date/time schedule.</li>
+  <li><strong>If what?</strong> Optional filter (example: Location is Chennai). Then <strong>do what?</strong></li>
+</ol>
+<p>Path: <strong>Setup → Automation → Workflow Rules → + Create Rule</strong>.</p>
+<table>
+  <thead>
+    <tr><th>Trigger</th><th>Use when</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Create</td><td>A new record is saved</td></tr>
+    <tr><td>Edit / field update</td><td>Someone changes Status, Stage, or your Remarks field</td></tr>
+    <tr><td>Date / time</td><td>A reminder on Due Date, not a click</td></tr>
+  </tbody>
+</table>
+<div class="box ok">
+  <div class="lbl">Practice rule (safe)</div>
+  Module: Contacts. When: Create. Condition: none. Action: field update — set Remarks = <code>GET-trial</code>.
+  Save. Create a contact. Open it. Remarks should already say GET-trial.
+</div>
+
+<h2 id="actions">6. Actions you saw</h2>
+<table>
+  <thead>
+    <tr><th>Action</th><th>What it does</th><th>GET note</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Email notification</td>
+      <td>Sends a template to a user or the contact</td>
+      <td>Use your own email on the trial. Do not mail real customers.</td>
+    </tr>
+    <tr>
+      <td>Field update</td>
+      <td>Writes a value: default status, calculation, prefix, suffix</td>
+      <td>Best first action. No code.</td>
+    </tr>
+    <tr>
+      <td>Task / create record</td>
+      <td>Makes a follow-up or another row</td>
+      <td>Try after field update works.</td>
+    </tr>
+    <tr>
+      <td>Webhook</td>
+      <td>GET / POST / PUT / DELETE to an outside URL, with headers, parameters, body</td>
+      <td>Example in class: post data toward Primavera. On trial, post to a test URL you control. No live P6 host.</td>
+    </tr>
+    <tr>
+      <td>Custom function</td>
+      <td>Runs Deluge (or Java / Node.js). You pass fields in as arguments.</td>
+      <td>This is the main skill from today.</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  Webhook is “send this JSON to that URL.” Custom function is “run logic inside Zoho, then maybe call CRM or a webhook.”
+  Start with field update. Then function. Webhook last, and only to a dummy endpoint.
+</p>
+
+<h2 id="fn">7. Custom function in Deluge</h2>
+<p>
+  Deluge is Zoho’s script. It runs on the Zoho cloud, not on your laptop.
+  You write it in the function editor, save it, then attach it as an instant action on the workflow.
+</p>
+<p><strong>How to pass fields</strong></p>
+<ol>
+  <li>In the function, declare an argument, for example <code>contactId</code>.</li>
+  <li>When you attach the function to the workflow, map that argument with the <code>#</code> selector to <strong>Contact Id</strong>.</li>
+  <li>Prefer the unique ID. Do not key the whole flow on email.</li>
+</ol>
+<p>Sample (Contacts). This is a classroom snippet, not ImageGrafix production code:</p>
+<pre><span class="c">// Argument mapped in the workflow with # → Contact Id</span>
+contactIdLong = contactId.toLong();
+record = zoho.crm.getRecordById("Contacts", contactIdLong);
+info record;
+
+email = record.get("Email");
+lastName = record.get("Last_Name");
+info "Email: " + email;
+info "Last name: " + lastName;</pre>
+<div class="box">
+  <div class="lbl">Save errors</div>
+  If Save fails, open the Deluge help and samples. The editor is strict about quotes, commas, and
+  <code>.toLong()</code> on IDs that arrive as text. Field names in the map are <strong>API names</strong>
+  (Last_Name), not the label on the screen. API names: Setup → Developer Hub → APIs → API Names.
+</div>
+<p>
+  Built-in pieces you can drag or type: <code>if / else</code>, send mail, webhook, Zoho integrations,
+  open URL, <code>for each</code>. Use <code>info</code> to print while you test.
+</p>
+
+<h2 id="crmfn">8. zoho.crm functions</h2>
+<p>
+  In the editor type <code>zoho.crm.</code> and read the list. The ones named in training:
+</p>
+<table>
+  <thead>
+    <tr><th>Task</th><th>Use</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>getRecordById</code></td><td>One record when you already have the ID (today’s pattern)</td></tr>
+    <tr><td><code>getRecords</code></td><td>A list from a module</td></tr>
+    <tr><td><code>getRelatedRecords</code></td><td>Child rows under a parent (example: deals under an account)</td></tr>
+  </tbody>
+</table>
+<p>The response is map-like (JSON style). Read a field with <code>.get("API_Name")</code>.</p>
+<p>Other tasks you will meet later (do not need them this week): create, update, search, convert lead, attach file.</p>
+<p>
+  Help:
+  <a href="https://www.zoho.com/deluge/help/crm/get-record-by-id.html" target="_blank" rel="noopener">getRecordById</a>
+  ·
+  <a href="https://www.zoho.com/deluge/help/crm-tasks.html" target="_blank" rel="noopener">CRM tasks list</a>
+  ·
+  <a href="https://www.zoho.com/crm/developer/docs/functions/language-guide/deluge.html" target="_blank" rel="noopener">Deluge function guide</a>
+</p>
+
+<h2 id="langs">9. Java and Node.js</h2>
+<p>
+  Custom functions can now be written in <strong>Java</strong> and <strong>Node.js</strong> as well as Deluge.
+  Deluge is still the native path and the one to finish first.
+</p>
+<ul>
+  <li>Finish one working Deluge function on your trial (fetch Contact by ID, <code>info</code> the email).</li>
+  <li>Then, if you have time, create the same idea in Java or Node.js so you have seen the other editor.</li>
+  <li>Do not mix languages in one function. One function, one language.</li>
+</ul>
+
+<h2 id="apps">10. Same idea on other Zoho apps</h2>
+<p>
+  Workflow + webhook + custom function is not only CRM. The same pattern exists on
+  People, Invoice, Books, Projects, Recruit, Desk.
+  Learn it once on CRM Contacts. Then you can read another Zoho app’s automation screen without starting from zero.
+</p>
+
+<h2 id="desk">11. Real example from the session</h2>
+<p>This was a live ImageGrafix pattern, shown so you see why the pieces exist. <strong>Do not rebuild it on production.</strong></p>
+<ol>
+  <li>A support ticket in <strong>Zoho Desk</strong> is closed.</li>
+  <li>That event sends the customer a <strong>Zoho Survey</strong> link.</li>
+  <li>Survey answers go to a <strong>custom web API on the internal 205 server</strong>.</li>
+  <li>The API stores values and shows a thank-you page. CRM and SharePoint are also in that solution.</li>
+</ol>
+<p>
+  Mapping to today’s lesson: Desk close = trigger. Survey mail = action. API = webhook / function output.
+  Open question from iGenie: is the survey org the CRM org, or a separate Zoho organisation? Ask Esudas if you need it; do not guess in a client org.
+</p>
+
+<h2 id="practise">12. Practise this week</h2>
+<ul class="check">
+  <li>Personal Zoho CRM trial, admin, two dummy Contacts.</li>
+  <li>Add single-line field Remarks on Contacts.</li>
+  <li>Workflow: on Create, field-update Remarks = GET-trial.</li>
+  <li>Function: argument contactId mapped with # to Contact Id.</li>
+  <li>Inside the function: <code>getRecordById("Contacts", id)</code> and <code>info</code> Email + Last_Name.</li>
+  <li>Type <code>zoho.crm.</code> and list getRecordById, getRecords, getRelatedRecords in your notes.</li>
+  <li>Read Deluge help when Save fails. Do not fight the editor blindly.</li>
+  <li>Optional: same function skeleton in Java or Node.js.</li>
+  <li>Optional: one webhook POST to a dummy URL you own — never to live P6 / 205.</li>
+  <li>Mail Esudas with screenshots if a step fails. Hide any tokens.</li>
+</ul>
+<table>
+  <thead>
+    <tr><th>Who</th><th>Action</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Rahulraj</td><td>Trial + workflow + webhook + function. Queries to Esudas.</td></tr>
+    <tr><td>Unish</td><td>Same as Rahul. Separate from Taxilla GET and DMS Power BI.</td></tr>
+    <tr><td>Esudas</td><td>Look for older Zoho training videos and share if they exist.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="links">13. Help pages (open in the trial)</h2>
+<ul>
+  <li><a href="https://www.zoho.com/crm/developer/docs/functions/language-guide/deluge.html" target="_blank" rel="noopener">Zoho CRM — Deluge functions</a></li>
+  <li><a href="https://www.zoho.com/crm/help/automation/custom-function-examples.html" target="_blank" rel="noopener">Custom function examples</a></li>
+  <li><a href="https://www.zoho.com/deluge/help/crm/get-record-by-id.html" target="_blank" rel="noopener">getRecordById</a></li>
+  <li><a href="https://www.zoho.com/deluge/help/crm-tasks.html" target="_blank" rel="noopener">All CRM Deluge tasks</a></li>
+  <li><a href="https://www.zoho.com/crm/developer/docs/api-names.html" target="_blank" rel="noopener">API names</a> (if the link 404s: Setup → Developer Hub → APIs → API Names)</li>
+</ul>
+
+<h2 id="open">14. Open questions from the meeting</h2>
+<ul>
+  <li>Why is clone / duplicate layout missing on the ImageGrafix enterprise org — permission or edition?</li>
+  <li>Is the customer survey project inside the CRM org, or a separate Zoho org?</li>
+  <li>Do older Zoho training videos exist? Esudas to check.</li>
+</ul>
+
+<footer>
+  ImageGrafix Software FZCO · CUDE GET · Internal training reference · 8 December 2026<br>
+  Built from the session (Esudas) and iGenie notes. iGenie can be wrong — this paper is the practice path for Rahul and Unish.<br>
+  Not for Taxilla, not for IMKAN, not a production SOP. No passwords in this file.
+</footer>
+</article>
+</body>
+</html>
